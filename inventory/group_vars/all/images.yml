@@ -1,0 +1,5 @@
+---
+flynet_images: >-
+  {{ (lookup('ansible.builtin.file', inventory_dir ~ '/../images/compose.yml') |
+      from_yaml).services }}
+...
