@@ -43,12 +43,13 @@
         id: "{{ _machines_info_dict[inventory_hostname].id }}"
       register: __flynats_routez_result
       until: >-
-        (__flynats_routez_result.stdout |
+        groups['flynats'] |
+        difference([inventory_hostname]) |
+        difference((__flynats_routez_result.stdout |
           default('{"routes": []}', true) |
           from_json).routes |
-        map(attribute='remote_id') |
-        unique |
-        length == groups['flynats'] | length - 1
+          map(attribute='remote_name')) |
+        length == 0
       retries: 30
       delay: 5
       changed_when: false

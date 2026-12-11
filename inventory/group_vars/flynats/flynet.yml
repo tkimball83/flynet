@@ -4,7 +4,7 @@ flynet_nats:
     advertise:
       fra: fra.{{ flyio_app_name }}.internal:6222
       iad: iad.{{ flyio_app_name }}.internal:6222
-      ord: ord.{{ flyio_app_name }}.internal:6222
+      nrt: nrt.{{ flyio_app_name }}.internal:6222
     routes:
       fra: >-
         nats://flynet:{{ flyio_flynet_nats_cluster_token |
@@ -14,8 +14,8 @@ flynet_nats:
         nats://flynet:{{ flyio_flynet_nats_cluster_token |
           urlencode |
           replace('/', '%2F') }}@{{ flynet_nats.cluster.advertise.iad }}
-      ord: >-
+      nrt: >-
         nats://flynet:{{ flyio_flynet_nats_cluster_token |
           urlencode |
-          replace('/', '%2F') }}@{{ flynet_nats.cluster.advertise.ord }}
+          replace('/', '%2F') }}@{{ flynet_nats.cluster.advertise.nrt }}
 ...
