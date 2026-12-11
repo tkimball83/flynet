@@ -31,8 +31,23 @@
       loop_control:
         label: "{{ _flynats_peer.name }}"
         loop_var: _flynats_peer
+      until: __flynats_peer_jsz is succeeded
+      retries: 3
+      delay: 5
       failed_when: false
       changed_when: false
+
+    # Guessing without an answer could skip the catch-up check on a live
+    # cluster, so stop when peers are running but none of them answered.
+    - name: Ensure a running nats peer answered the meta leader query
+      ansible.builtin.assert:
+        that: >-
+          __flynats_peer_jsz.results | length == 0 or
+          __flynats_peer_jsz.results | select('succeeded') | list | length > 0
+        fail_msg: >-
+          No running flynats peer answered /jsz, so it is unknown whether
+          the cluster has a meta leader. Check the peers and retry.
+        quiet: true
 
     # An existing node must catch its streams up before the next node
     # restarts, which full /healthz checks. That check cannot pass until
@@ -42,9 +57,8 @@
       vars:
         __flynats_meta_leaders: >-
           {{ __flynats_peer_jsz.results |
-             selectattr('stdout', 'defined') |
+             select('succeeded') |
              map(attribute='stdout') |
-             select |
              map('from_json') |
              map(attribute='meta_cluster') |
              map('default', {}) |
