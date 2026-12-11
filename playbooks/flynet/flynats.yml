@@ -34,7 +34,9 @@
       until: __flynats_peer_jsz is succeeded
       retries: 3
       delay: 5
-      failed_when: false
+      # Keep failed probes marked failed so they are retried and excluded
+      # below; failed_when would hide the failure.
+      ignore_errors: true
       changed_when: false
 
     # Guessing without an answer could skip the catch-up check on a live
