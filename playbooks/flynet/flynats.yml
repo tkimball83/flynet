@@ -10,6 +10,21 @@
   hosts: flynats
   gather_facts: false
   serial: 1
+
+  pre_tasks:
+    - name: Ensure flynet flynats machines info is gathered
+      ansible.builtin.include_role:
+        name: linuxhq.flyio.machines_info
+
+    # A node that already existed must catch its streams up before the next
+    # node restarts. A new node has nothing to catch up, and on a fresh
+    # cluster the full check cannot pass until a meta leader is elected.
+    - name: Ensure nats health check is selected
+      ansible.builtin.set_fact:
+        __flynats_healthz: >-
+          {{ (inventory_hostname in _machines_info_dict) |
+             ternary('/healthz', '/healthz?js-enabled-only=true') }}
+
   roles:
     - linuxhq.flyio.volumes
     - linuxhq.flyio.machines
@@ -20,7 +35,7 @@
       linuxhq.flyio.machines_exec:
         api_token: "{{ machines_info_api_token }}"
         app_name: "{{ flyio_app_name }}"
-        command: wget -qO- http://localhost:8222/healthz
+        command: wget -qO- 'http://localhost:8222{{ __flynats_healthz }}'
         id: "{{ _machines_info_dict[inventory_hostname].id }}"
       register: __flynats_health_result
       until: __flynats_health_result is succeeded
