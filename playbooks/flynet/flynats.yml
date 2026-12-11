@@ -16,13 +16,16 @@
       ansible.builtin.include_role:
         name: linuxhq.flyio.machines_info
 
-    # A node that already existed must catch its streams up before the next
-    # node restarts. A new node has nothing to catch up, and on a fresh
-    # cluster the full check cannot pass until a meta leader is elected.
+    # When the whole cluster already existed, each node must catch its
+    # streams up before the next one restarts. While any node is still
+    # missing (a fresh cluster, a retried bootstrap or a new node), there
+    # may be no meta leader yet, and the full check could never pass.
     - name: Ensure nats health check is selected
       ansible.builtin.set_fact:
         __flynats_healthz: >-
-          {{ (inventory_hostname in _machines_info_dict) |
+          {{ (groups['flynats'] |
+              difference(_machines_info_dict.keys()) |
+              length == 0) |
              ternary('/healthz', '/healthz?js-enabled-only=true') }}
 
   roles:
