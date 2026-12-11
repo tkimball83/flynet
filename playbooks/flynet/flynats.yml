@@ -16,13 +16,62 @@
       ansible.builtin.include_role:
         name: linuxhq.flyio.machines_info
 
-    # A node that already existed must catch its streams up before the next
-    # node restarts. A new node has nothing to catch up, and on a fresh
-    # cluster the full check cannot pass until a meta leader is elected.
+    - name: Ensure nats meta leader is queried from the other nodes
+      linuxhq.flyio.machines_exec:
+        api_token: "{{ machines_info_api_token }}"
+        app_name: "{{ flyio_app_name }}"
+        command: wget -qO- http://localhost:8222/jsz
+        id: "{{ _flynats_peer.id }}"
+      register: __flynats_peer_jsz
+      loop: >-
+        {{ _machines_info_list |
+           rejectattr('name', 'equalto', inventory_hostname) |
+           selectattr('state', 'equalto', 'started') |
+           list }}
+      loop_control:
+        label: "{{ _flynats_peer.name }}"
+        loop_var: _flynats_peer
+      until: __flynats_peer_jsz is succeeded
+      retries: 3
+      delay: 5
+      # Keep failed probes marked failed so they are retried and excluded
+      # below; failed_when would hide the failure.
+      ignore_errors: true
+      changed_when: false
+
+    # Guessing without an answer could skip the catch-up check on a live
+    # cluster, so stop when peers are running but none of them answered.
+    - name: Ensure a running nats peer answered the meta leader query
+      ansible.builtin.assert:
+        that: >-
+          __flynats_peer_jsz.results | length == 0 or
+          __flynats_peer_jsz.results | select('succeeded') | list | length > 0
+        fail_msg: >-
+          No running flynats peer answered /jsz, so it is unknown whether
+          the cluster has a meta leader. Check the peers and retry.
+        quiet: true
+
+    # An existing node must catch its streams up before the next node
+    # restarts, which full /healthz checks. That check cannot pass until
+    # the cluster has a meta leader, so a fresh or retried bootstrap, where
+    # no peer knows a leader yet, and a new node keep js-enabled-only.
     - name: Ensure nats health check is selected
+      vars:
+        __flynats_meta_leaders: >-
+          {{ __flynats_peer_jsz.results |
+             select('succeeded') |
+             map(attribute='stdout') |
+             map('from_json') |
+             map(attribute='meta_cluster') |
+             map('default', {}) |
+             selectattr('leader', 'defined') |
+             map(attribute='leader') |
+             select |
+             list }}
       ansible.builtin.set_fact:
         __flynats_healthz: >-
-          {{ (inventory_hostname in _machines_info_dict) |
+          {{ (inventory_hostname in _machines_info_dict and
+              __flynats_meta_leaders | length > 0) |
              ternary('/healthz', '/healthz?js-enabled-only=true') }}
 
   roles:
