@@ -20,7 +20,7 @@
       linuxhq.flyio.machines_exec:
         api_token: "{{ machines_info_api_token }}"
         app_name: "{{ flyio_app_name }}"
-        command: wget -qO- http://localhost:8222/healthz?js-enabled-only=true
+        command: wget -qO- http://localhost:8222/healthz
         id: "{{ _machines_info_dict[inventory_hostname].id }}"
       register: __flynats_health_result
       until: __flynats_health_result is succeeded
