@@ -1,0 +1,17 @@
+---
+# Image pins for the flynet Fly.io Machines. This file is not run: Ansible
+# reads the image references from it (inventory/group_vars/all/images.yml)
+# and Dependabot's docker-compose ecosystem keeps them up to date.
+name: flynet-images
+
+services:
+  botnats:
+    image: ghcr.io/tkimball83/botnats:v0.5.2
+    profiles:
+      - pins
+
+  nats:
+    image: nats:2.14.4-alpine
+    profiles:
+      - pins
+...
