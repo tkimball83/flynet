@@ -11,16 +11,16 @@ all:
           flyio_region: nrt
     flybots:
       hosts:
-        balerion:
-          flyio_region: iad
-        caraxes:
-          flyio_region: sjc
-        drogon:
-          flyio_region: fra
-        rhaegal:
-          flyio_region: lhr
-        sunfyre:
+        assassin:
           flyio_region: sin
-        vhagar:
+        destroyer:
+          flyio_region: iad
+        recon:
+          flyio_region: fra
+        thief:
           flyio_region: nrt
+        triage:
+          flyio_region: lhr
+        vandal:
+          flyio_region: sjc
 ...
