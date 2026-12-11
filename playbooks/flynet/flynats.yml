@@ -16,16 +16,46 @@
       ansible.builtin.include_role:
         name: linuxhq.flyio.machines_info
 
-    # When the whole cluster already existed, each node must catch its
-    # streams up before the next one restarts. While any node is still
-    # missing (a fresh cluster, a retried bootstrap or a new node), there
-    # may be no meta leader yet, and the full check could never pass.
+    - name: Ensure nats meta leader is queried from the other nodes
+      linuxhq.flyio.machines_exec:
+        api_token: "{{ machines_info_api_token }}"
+        app_name: "{{ flyio_app_name }}"
+        command: wget -qO- http://localhost:8222/jsz
+        id: "{{ _flynats_peer.id }}"
+      register: __flynats_peer_jsz
+      loop: >-
+        {{ _machines_info_list |
+           rejectattr('name', 'equalto', inventory_hostname) |
+           selectattr('state', 'equalto', 'started') |
+           list }}
+      loop_control:
+        label: "{{ _flynats_peer.name }}"
+        loop_var: _flynats_peer
+      failed_when: false
+      changed_when: false
+
+    # An existing node must catch its streams up before the next node
+    # restarts, which full /healthz checks. That check cannot pass until
+    # the cluster has a meta leader, so a fresh or retried bootstrap, where
+    # no peer knows a leader yet, and a new node keep js-enabled-only.
     - name: Ensure nats health check is selected
+      vars:
+        __flynats_meta_leaders: >-
+          {{ __flynats_peer_jsz.results |
+             selectattr('stdout', 'defined') |
+             map(attribute='stdout') |
+             select |
+             map('from_json') |
+             map(attribute='meta_cluster') |
+             map('default', {}) |
+             selectattr('leader', 'defined') |
+             map(attribute='leader') |
+             select |
+             list }}
       ansible.builtin.set_fact:
         __flynats_healthz: >-
-          {{ (groups['flynats'] |
-              difference(_machines_info_dict.keys()) |
-              length == 0) |
+          {{ (inventory_hostname in _machines_info_dict and
+              __flynats_meta_leaders | length > 0) |
              ternary('/healthz', '/healthz?js-enabled-only=true') }}
 
   roles:
