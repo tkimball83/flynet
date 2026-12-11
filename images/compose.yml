@@ -11,7 +11,7 @@ services:
       - pins
 
   nats:
-    image: nats:2.14.4-alpine
+    image: nats:2.15.3-alpine
     profiles:
       - pins
 ...
