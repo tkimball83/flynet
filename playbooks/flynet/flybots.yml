@@ -10,6 +10,24 @@
   hosts: flybots
   serial: 1
   gather_facts: false
+
+  pre_tasks:
+    - name: Ensure flynet flybots machines info is gathered
+      ansible.builtin.include_role:
+        name: linuxhq.flyio.machines_info
+
+    # Fly.io cannot move a Machine between regions, so a bot whose inventory
+    # region changed is destroyed here and recreated by the machines role.
+    - name: Ensure bot machine in a previous region is absent
+      linuxhq.flyio.machines:
+        api_token: "{{ machines_api_token }}"
+        app_name: "{{ flyio_app_name }}"
+        id: "{{ _machines_info_dict[inventory_hostname].id }}"
+        state: absent
+      when:
+        - inventory_hostname in _machines_info_dict
+        - _machines_info_dict[inventory_hostname].region != flyio_region
+
   roles:
     - linuxhq.flyio.machines
     - linuxhq.flyio.machines_info

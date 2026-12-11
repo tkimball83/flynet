@@ -7,22 +7,20 @@ all:
           flyio_region: fra
         nats-iad:
           flyio_region: iad
-        nats-ord:
-          flyio_region: ord
+        nats-nrt:
+          flyio_region: nrt
     flybots:
       hosts:
         balerion:
-          flyio_region: dfw
+          flyio_region: iad
         caraxes:
-          flyio_region: ewr
+          flyio_region: sjc
         drogon:
-          flyio_region: ams
+          flyio_region: fra
         rhaegal:
           flyio_region: lhr
         sunfyre:
-          flyio_region: lax
+          flyio_region: sin
         vhagar:
-          flyio_region: sjc
-        viserion:
-          flyio_region: cdg
+          flyio_region: nrt
 ...

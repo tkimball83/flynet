@@ -9,6 +9,6 @@ flynet_botnats:
   nats_servers:
     - nats://fra.flynats.internal:4222
     - nats://iad.flynats.internal:4222
-    - nats://ord.flynats.internal:4222
+    - nats://nrt.flynats.internal:4222
   network: undernet
 ...
